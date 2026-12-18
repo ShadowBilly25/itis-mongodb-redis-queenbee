@@ -1,0 +1,152 @@
+{
+  "version": "2026-12-17",
+  "avertissement": "Référentiel de conformité du TP QueenBee. Chaque règle cite ses sources (liste « sources »). « hypothèse » = choix de modélisation du projet ; « à vérifier » = non confirmé en ligne lors de la rédaction. Les données générées sont synthétiques : aucune personne ni coopérative réelle.",
+
+  "pays": {
+    "SN": {
+      "nom": "Sénégal",
+      "indicatif": "+221",
+      "devise": "XOF",
+      "bbox": {"lon": [-17.6, -11.3], "lat": [12.3, 16.7]},
+      "telephone": {
+        "regex_e164": "^\\+221(70|75|76|77|78)\\d{7}$",
+        "description": "9 chiffres, mobiles en 70, 75, 76, 77, 78",
+        "sources": ["S19"],
+        "statut": "à vérifier (préfixes mobiles non confirmés en ligne)"
+      },
+      "prenoms": ["Mamadou", "Fatou", "Ousmane", "Aminata", "Cheikh", "Awa", "Ibrahima", "Khady", "Moussa", "Mariama"],
+      "noms": ["Diallo", "Ndiaye", "Sow", "Fall", "Diop", "Ba", "Sarr", "Gueye", "Faye", "Seck"]
+    },
+    "CI": {
+      "nom": "Côte d'Ivoire",
+      "indicatif": "+225",
+      "devise": "XOF",
+      "bbox": {"lon": [-8.7, -2.5], "lat": [4.3, 10.8]},
+      "telephone": {
+        "regex_e164": "^\\+2250[157]\\d{8}$",
+        "description": "10 chiffres depuis le 31/01/2021, mobiles en 01, 05, 07 ; le 0 suit l'indicatif +225",
+        "sources": ["S17", "S20"],
+        "statut": "source en ligne"
+      },
+      "prenoms": ["Kouadio", "Aya", "Yao", "Adjoua", "Koffi", "Affoue", "Ibrahim", "Awa", "Souleymane", "Mariam"],
+      "noms": ["Kone", "Kouassi", "Traore", "Yao", "NGuessan", "Coulibaly", "Ouattara", "Bamba", "Konan", "Diabate"]
+    },
+    "CM": {
+      "nom": "Cameroun",
+      "indicatif": "+237",
+      "devise": "XAF",
+      "bbox": {"lon": [8.4, 16.2], "lat": [1.6, 13.1]},
+      "telephone": {
+        "regex_e164": "^\\+2376\\d{8}$",
+        "description": "9 chiffres depuis 2014, mobiles commençant par 6",
+        "sources": ["S18"],
+        "statut": "source en ligne"
+      },
+      "prenoms": ["Jean", "Marie", "Paul", "Chantal", "Emmanuel", "Estelle", "Blaise", "Nadege", "Serge", "Pauline"],
+      "noms": ["Nkeng", "Ngono", "Tchinda", "Kamga", "Nana", "Essomba", "Mvondo", "Tagne", "Abena", "Eyenga"]
+    }
+  },
+
+  "sites": [
+    {"code": "Dakar-01",     "nom": "Dakar",      "pays": "SN", "lat": 14.6937, "lon": -17.4441, "geocode_nom": "Dakar",       "rayon_max_km": 15, "tags_autorises": ["savane", "ombre", "eau", "mangrove"], "humidite_ruche_pct": [48, 58], "temp_ambiante_c": [21, 28]},
+    {"code": "Thies-01",     "nom": "Thiès",      "pays": "SN", "lat": 14.7886, "lon": -16.9246, "geocode_nom": "Thiès",       "rayon_max_km": 15, "tags_autorises": ["savane", "ombre"],                    "humidite_ruche_pct": [46, 56], "temp_ambiante_c": [20, 30]},
+    {"code": "Abidjan-01",   "nom": "Abidjan",    "pays": "CI", "lat": 5.3600,  "lon": -4.0083,  "geocode_nom": "Abidjan",     "rayon_max_km": 15, "tags_autorises": ["foret", "ombre", "eau", "mangrove"],  "humidite_ruche_pct": [62, 72], "temp_ambiante_c": [24, 31]},
+    {"code": "Abidjan-02",   "nom": "Bingerville","pays": "CI", "lat": 5.3556,  "lon": -3.8848,  "geocode_nom": "Bingerville", "rayon_max_km": 15, "tags_autorises": ["foret", "ombre", "eau", "mangrove"],  "humidite_ruche_pct": [62, 72], "temp_ambiante_c": [24, 31]},
+    {"code": "Bouake-01",    "nom": "Bouaké",     "pays": "CI", "lat": 7.6906,  "lon": -5.0300,  "geocode_nom": "Bouaké",      "rayon_max_km": 15, "tags_autorises": ["savane", "foret", "ombre", "eau"],    "humidite_ruche_pct": [52, 64], "temp_ambiante_c": [22, 33]},
+    {"code": "Yaounde-01",   "nom": "Yaoundé",    "pays": "CM", "lat": 3.8480,  "lon": 11.5021,  "geocode_nom": "Yaoundé",     "rayon_max_km": 15, "tags_autorises": ["foret", "ombre", "eau"],              "humidite_ruche_pct": [60, 72], "temp_ambiante_c": [19, 29]},
+    {"code": "Douala-01",    "nom": "Douala",     "pays": "CM", "lat": 4.0511,  "lon": 9.7679,   "geocode_nom": "Douala",      "rayon_max_km": 15, "tags_autorises": ["foret", "ombre", "eau", "mangrove"],  "humidite_ruche_pct": [64, 74], "temp_ambiante_c": [23, 30]},
+    {"code": "Bafoussam-01", "nom": "Bafoussam",  "pays": "CM", "lat": 5.4737,  "lon": 10.4179,  "geocode_nom": "Bafoussam",   "rayon_max_km": 15, "tags_autorises": ["foret", "savane", "ombre", "eau"],    "humidite_ruche_pct": [56, 68], "temp_ambiante_c": [15, 26]}
+  ],
+
+  "ruche": {
+    "code_regex": "^RU-\\d{4}$",
+    "especes": ["Apis mellifera", "Apis mellifera adansonii"],
+    "especes_sources": ["S6", "S7"],
+    "types": ["traditionnelle", "kenyane", "langstroth"],
+    "tags": ["foret", "ombre", "savane", "eau", "mangrove"],
+    "poids_vide_kg": {"traditionnelle": [15, 28], "kenyane": [18, 32], "langstroth": [24, 50]}
+  },
+
+  "mesures": {
+    "cadence_minutes": 15,
+    "temperature_c": {"dur_min": 15, "dur_max": 45, "normal_min": 32, "normal_max": 36, "sources": ["S1", "S2", "S3"], "note": "plage normale = nid à couvain ; avertissement hors plage pour les ruches actives seulement"},
+    "humidite_pct": {"dur_min": 0, "dur_max": 100, "normal_min": 40, "normal_max": 95, "sources": ["S2"]},
+    "poids_kg": {"dur_exclu_min": 0, "dur_max": 120, "normal_min": 8, "normal_max": 80, "saut_max_kg": 3.0, "sources": ["hypothèse"]}
+  },
+
+  "inspections": {
+    "etats": ["bon", "moyen", "alerte", "critique"],
+    "types_observation": ["couvain", "varroa", "note"],
+    "couvain_etats": ["compact", "irregulier", "absent"],
+    "varroa_niveau": {
+      "min": 0, "max": 5,
+      "echelle": {"0": "< 1 % d'infestation", "1": "1 à 2 %", "2": "2 à 3 %", "3": "3 à 5 %", "4": "5 à 10 %", "5": "> 10 %"},
+      "sources": ["S4", "S5"],
+      "note": "seuils de traitement 2 à 3 % (S4) ou 2 à 5 % (S5) ; échelle ordinale = convention du projet. Le varroa est peu significatif pour A. m. adansonii (S6) : niveaux faibles plus fréquents."
+    },
+    "photos": {"regex": "^[a-z0-9_\\-]+\\.(jpg|jpeg|png)$", "max_par_observation": 5},
+    "note_max_caracteres": 1000,
+    "origines": ["app_terrain", "import_papier"],
+    "tolerance_date_future_jours": 1
+  },
+
+  "utilisateurs": {
+    "roles": ["apiculteur", "coordinateur", "gestionnaire", "administrateur"],
+    "roles_note": "4 rôles déduits des cas d'utilisation du cahier des charges (UC-A, UC-C, UC-G, UC-AD) : à vérifier avec le cahier commun",
+    "email_regex": "^[a-z0-9._\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$",
+    "domaine_email_synthetique": "beeafrica.example"
+  },
+
+  "recoltes": {
+    "types_miel": {
+      "toutes_fleurs": {"prix_fcfa_kg": [1500, 7000], "sources": ["S9", "S10", "S11", "S12"]},
+      "mangrove":      {"prix_fcfa_kg": [8000, 13000], "tag_requis": "mangrove", "sources": ["S9"]},
+      "anacarde":      {"prix_fcfa_kg": [2500, 6000], "pays": ["CI"], "sources": ["S12", "S13"]}
+    },
+    "prix_fcfa_kg": {"dur_min": 1000, "dur_max": 15000, "note": "prix sources en FCFA/litre, convertis en kg avec une densité d'environ 1,4 (hypothèse)"},
+    "quantite_kg_par_recolte": {"dur_exclu_min": 0, "dur_max": 40, "normal_max": 25, "sources": ["S8", "S10", "S11", "S13", "S14", "S15"]},
+    "quantite_par_type_ruche": {"traditionnelle": [2, 6], "kenyane": [4, 10], "langstroth": [6, 15]},
+    "humidite_miel_pct": {"dur_min": 10, "dur_max": 30, "normal_max": 20, "sources": ["Codex Alimentarius"], "statut": "à vérifier (connaissance générale, non confirmé en ligne)"},
+    "mois_hors_saison": {"SN": [7, 8, 9], "CI": [7, 8, 9]},
+    "mois_hors_saison_sources": ["S16"]
+  },
+
+  "redis": {
+    "echecs_max": 5,
+    "debit_max_par_minute": 60,
+    "prefixes": {
+      "ruche":    {"pattern": "^ruche:RU-\\d{4}:etat$",            "type": "hash",   "ttl_requis": true,  "ttl_max": 172800},
+      "risque":   {"pattern": "^risque:ruches$",                    "type": "zset",   "ttl_requis": false},
+      "file":     {"pattern": "^file:inspections_a_synchroniser$",  "type": "list",   "ttl_requis": false},
+      "synthese": {"pattern": "^synthese:[A-Za-z0-9\\-]+$",         "type": "string", "ttl_requis": true,  "ttl_max": 3600},
+      "session":  {"pattern": "^session:[0-9a-f\\-]{36}$",          "type": "hash",   "ttl_requis": true,  "ttl_max": 86400},
+      "echecs":   {"pattern": "^echecs:US-\\d{4}$",                 "type": "string", "ttl_requis": true,  "ttl_max": 3600},
+      "debit":    {"pattern": "^debit:[0-9a-f]{12}:\\d+$",          "type": "string", "ttl_requis": true,  "ttl_max": 120},
+      "alertes":  {"pattern": "^alertes:[A-Za-z0-9\\-]+:recentes$", "type": "list",   "ttl_requis": true,  "ttl_max": 604800}
+    },
+    "donnees_personnelles_interdites_dans_les_cles": "adresse e-mail, numéro de téléphone, nom (voir gouvernance, axe 7)"
+  },
+
+  "sources": [
+    {"id": "S1",  "sujet": "Température du nid à couvain 34-36 °C", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4755576"},
+    {"id": "S2",  "sujet": "Température de ruche 32-36 °C, humidité 40-95 %", "url": "https://mdpi.com/2075-4450/15/10/800"},
+    {"id": "S3",  "sujet": "Couvain à 34 ± 1,5 °C", "url": "https://horizon.documentation.ird.fr/exl-doc/pleins_textes/2025-03/010092674.pdf"},
+    {"id": "S4",  "sujet": "Varroa : seuil de traitement 2-3 % (UF/IFAS)", "url": "https://ask.ifas.ufl.edu/publication/IN1257"},
+    {"id": "S5",  "sujet": "Varroa : seuils 2-5 % (Honey Bee Health Coalition)", "url": "https://portal.ct.gov/-/media/caes/documents/bee/hbhc-guide_varroa_interactive_7thedition_june2018.pdf"},
+    {"id": "S6",  "sujet": "Apis mellifera adansonii : aire Sénégal-Congo, varroa peu significatif", "url": "https://en.wikipedia.org/wiki/Apis_mellifera_adansonii"},
+    {"id": "S7",  "sujet": "Populations d'abeilles de Côte d'Ivoire (A. m. adansonii, jemenitica)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6523158"},
+    {"id": "S8",  "sujet": "Cameroun : environ 15 L de miel par ruche et par an", "url": "https://lrrd.org/lrrd38/1/3815ften.html"},
+    {"id": "S9",  "sujet": "Sénégal : miel ordinaire 3 000-4 000 FCFA/L, miel de mangrove plus de 10 000 FCFA/L", "url": "https://fr.allafrica.com/stories/202607010659.html"},
+    {"id": "S10", "sujet": "Cameroun (Mayo-Sava) : 9,5 L par ruche, 6 200 FCFA/L", "url": "https://www.m.elewa.org/journals/wp-content/uploads/2025/04/5.Djakbe.pdf"},
+    {"id": "S11", "sujet": "Côte d'Ivoire (Katiola) : 11,1 L par ruche, 1 000-1 500 FCFA/L", "url": "https://core.ac.uk/download/478399132.pdf"},
+    {"id": "S12", "sujet": "Côte d'Ivoire : miel 3 000-10 000 FCFA, ruche à 35 000 FCFA", "url": "https://adf-magazine.com/fr/2022/01/lart-de-lapiculture-se-developpe-en-cote-divoire"},
+    {"id": "S13", "sujet": "Côte d'Ivoire : 15,7 kg de miel par colonie (anacardier)", "url": "https://pdf.usaid.gov/pdf_docs/PA00T98B.pdf"},
+    {"id": "S14", "sujet": "Casamance : rendement 4-5 kg (ruche traditionnelle) contre 18-19 kg (moderne)", "url": "https://fao.org/fileadmin/user_upload/faoweb/001_OCB_poster/06_o_POSTER_CAC_Miel.pdf"},
+    {"id": "S15", "sujet": "Cameroun (Ouest) : environ 30 kg par an avec 3-4 récoltes", "url": "https://issuu.com/beesfd/docs/59_bfdj_jun2001/11"},
+    {"id": "S16", "sujet": "Afrique de l'Ouest : récolte de fin octobre à juin", "url": "https://www.fao.org/4/t0104e/T0104E0a.htm"},
+    {"id": "S17", "sujet": "Côte d'Ivoire : numéros à 10 chiffres, mobiles 01/05/07", "url": "https://sent.dm/resources/CI"},
+    {"id": "S18", "sujet": "Cameroun : numéros à 9 chiffres, mobiles en 6", "url": "https://en.wikipedia.org/wiki/Telephone_numbers_in_Cameroon"},
+    {"id": "S19", "sujet": "Sénégal : plan de numérotation +221 (UIT)", "url": "https://www.itu.int/dms_pub/itu-t/oth/02/02/T02020000B80006PDFE.pdf"},
+    {"id": "S20", "sujet": "Côte d'Ivoire : passage à 10 chiffres le 31/01/2021", "url": "https://boutique.orange.fr/options/appels-mobiles-afrique"}
+  ]
+}

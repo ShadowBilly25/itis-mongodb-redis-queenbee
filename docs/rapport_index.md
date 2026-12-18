@@ -1,4 +1,5 @@
 # Rapport de mesure des index MongoDB — QueenBee
+
 ## 1. Index composé sur les mesures
 
 **Cas d'usage :** récupérer l'historique d'une ruche, filtré par `ruche_id` et trié par date décroissante.
@@ -25,11 +26,15 @@ db.measures.find(filtre)
 | `nReturned` — documents retournés | `100` | `100` |
 | `totalDocsExamined` | `115 200` | `100` |
 | `totalKeysExamined` | `0` | `100` |
-| `executionTimeMillis` | `114` | `16` |
+| `executionTimeMillis` | `213` | `21` |
 | Étape / plan observé | `COLLSCAN` + `SORT` | `IXSCAN` (`ruche_id_1_date_-1`) |
 | Index utilisé | Aucun index pertinent (`COLLSCAN`) | `ruche_id_1_date_-1` |
 
-**Interprétation :** sans l'index composé, le plan examine les 115 200 documents et effectue un tri ; avec l'index, il examine 100 clés et 100 documents pour retourner les mêmes 100 résultats. Les durées (`114 ms` et `16 ms`) ne sont qu'un relevé, pas une garantie.
+**Interprétation :** sur 115 200 mesures, sans l'index composé le plan examine tous les documents et effectue un tri ; avec l'index, il examine 100 clés et 100 documents pour retourner les mêmes 100 résultats. Les durées (`213 ms` et `21 ms`) sont le dernier relevé local, pas une garantie.
+
+## 1.1 Ordre de `$match` vérifié avec `explain`
+
+Le script compare les pipelines `$match → $sort → $limit` et `$sort → $match → $limit` sur la même copie indexée. Ils retournent les mêmes résultats, et `explain("executionStats")` montre pour les deux le même plan gagnant `LIMIT → FETCH → IXSCAN` sur `ruche_id_1_date_-1`, avec 100 documents et 100 clés examinés. MongoDB normalise ici les deux ordres; garder `$match` en premier reste préférable pour la lisibilité et réduit le travail si l'optimiseur ne peut pas déplacer le filtre.
 
 ## 2. Index géospatial `2dsphere` sur `hives.position`
 
@@ -91,7 +96,6 @@ db.inspections.find({
 
 **Interprétation :** les deux recherches trouvent une inspection dans ce petit jeu ; le scan regex examine les 5 documents, alors que `$text` examine une clé et un document. Les temps ne montrent pas de gain sur seulement 5 inspections et ne sont pas strictement comparables compte tenu des opérateurs différents.
 
-> Un index texte ne remplace pas un index de recherche spécialisé ni une recherche sémantique. Le test demandé porte sur la recherche textuelle MongoDB.
 
 ## 4. Index de pagination sur les inspections
 
@@ -125,7 +129,7 @@ Le plan indexé évite le tri en mémoire dans ce relevé, mais les 5 inspection
 
 | Requête | Comparaison | Documents examinés avant | Documents examinés après | Temps avant (ms) | Temps après (ms) | Conclusion |
 |---|---|---:|---:|---:|---:|---|
-| Historique d'une ruche | `{ ruche_id: 1, date: -1 }` | `115 200` | `100` | `114` | `16` | Moins de documents examinés ; temps indicatif |
+| Historique d'une ruche | `{ ruche_id: 1, date: -1 }` | `115 200` | `100` | `213` | `21` | Moins de documents examinés ; temps indicatif |
 | Rayon autour d'une ruche (`$geoWithin`) | `{ position: "2dsphere" }` | `400` | `11` | `14` | `6` | Même résultat, plan indexé après création |
 | Proximité triée (`$near`) | `{ position: "2dsphere" }` | Non applicable | `9` examinés / `9` retournés | Non applicable | `28` | `$near` requiert un index géospatial |
 | Recherche de texte | Regex vs `$text` | `5` | `1` | `4` | `6` | Opérateurs non équivalents ; aucun gain de temps démontré |

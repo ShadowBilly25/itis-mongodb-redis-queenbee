@@ -14,9 +14,9 @@ Pour chaque besoin de QueenBee, quel stockage choisir (relationnel, documents ou
 | Sites | PostgreSQL + PostGIS | Faible (8 sites) | Moyenne | Fixe | Fortes (coopératives, ruches) | Géométries et jointures spatiales, cœur du cahier des charges commun |
 | Ruches | PostgreSQL (référence) + copie dans MongoDB | Moyen (400) | Élevée | Stable | Forte avec le site | Source de vérité relationnelle ; copie dans MongoDB pour les requêtes `$near` et `$lookup` |
 | Mesures | MongoDB | Très élevé (115 200 en 3 jours, environ 14 millions par an) | Écriture massive, lecture par ruche et par période | Uniforme, extensible | Faible (`ruche_id` seulement) | Ingestion rapide, index composé `{ruche_id: 1, date: -1}`, ajout de champs sans migration |
-| Inspections | MongoDB | Moyen | Moyenne | Imbriquée et variable (couvain, varroa, note) | Faible | Un document = une inspection complète ; l'identifiant client pour l'idempotence reste une extension à implémenter |
+| Inspections | MongoDB | Moyen | Moyenne | Imbriquée et variable (couvain, varroa, note) | Faible | Un document = une inspection complète ; `client_id`, `$setOnInsert`, version et trace apportent idempotence et contrôle de conflit |
 | Récoltes | PostgreSQL | Faible | Faible | Fixe | Fortes (ruche, coopérative, lots) | Données comptables et transactionnelles, jointures et contraintes |
-| Alertes | Redis (diffusion) + trace durable dans MongoDB ou PostgreSQL | Éphémère | Temps réel | Simple | Aucune | Publication/abonnement instantané, mais non durable : l'historique doit être écrit ailleurs |
+| Alertes | Redis Pub/Sub, inspection critique durable dans MongoDB | Éphémère | Temps réel | Simple | Faible (`inspection_id`) | Publication instantanée mais non durable ; le document inspection reste la preuve persistante |
 
 Calcul du volume annuel des mesures : 400 ruches x 96 mesures par jour x 365 jours = 14 016 000.
 
@@ -37,7 +37,7 @@ Règle de lecture : relations fortes et structure fixe orientent vers PostgreSQL
 Les utilisateurs, les sites et les récoltes ont des relations fortes et des exigences d'intégrité (clés étrangères, unicité, transactions). PostgreSQL les garantit nativement ; MongoDB obligerait à les recoder dans l'application.
 
 **Pourquoi les alertes passent-elles par Redis ?**
-La diffusion doit être immédiate vers les services connectés, ce que fait la publication/abonnement. Mais Redis n'est jamais la source de vérité : un abonné déconnecté perd l'alerte. D'où une trace durable écrite dans une base persistante.
+La diffusion doit être immédiate vers les services connectés, ce que fait la publication/abonnement. Redis n'est jamais la source de vérité : un abonné déconnecté perd l'événement. L'inspection critique qui a déclenché l'alerte est conservée dans MongoDB.
 
 **Pourquoi les ruches existent-elles à deux endroits ?**
 La source de vérité est PostgreSQL. La copie de référence dans MongoDB sert aux requêtes géospatiales (`$near`) et aux jointures avec les inspections et mesures (`$lookup`). Une donnée dupliquée n'a qu'une seule source de vérité.
@@ -74,11 +74,11 @@ Non mesuré : la comparaison de taille entre A et C n'a pas été testée dans c
 
 ### 5.2 Inspections : observations imbriquées
 
-Exemple basé sur la structure importée (collection `inspections`) ; MongoDB génère `_id` à l'import :
+Exemple basé sur la structure importée (collection `inspections`) ; `_id` est un UUID chaîne :
 
 ```js
 {
-  _id: ObjectId("..."),
+  _id: "b7f4e97f-9f4d-4480-98a8-19b4fc572961",
   ruche_id: "RU-0142",
   date: ISODate("2026-12-16T09:00:00Z"),
   etat: "bon",
@@ -92,7 +92,7 @@ Exemple basé sur la structure importée (collection `inspections`) ; MongoDB g�
 
 Une observation n'existe que dans une inspection et se lit toujours avec elle : elle est donc imbriquée. Les fichiers de photos restent hors base ; seuls leurs noms sont stockés.
 
-Le jeu importé ne contient pas encore de `client_id` UUID ; ce champ peut être ajouté séparément pour l'idempotence hors connexion, sans remplacer `_id`.
+Les inspections importées ont un UUID, une version et une trace. L'API ajoute `client_id` UUID aux écritures nouvelles ; le même `client_id` ne crée pas de doublon.
 
 Comparaison avec l'équivalent relationnel :
 

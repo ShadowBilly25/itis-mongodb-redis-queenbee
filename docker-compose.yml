@@ -1,3 +1,8 @@
+# TP fil rouge QueenBee : `docker compose up --build` lance tout, dans l'ordre :
+#   bases -> generator (scripts/) -> loader (API de chargement) -> tester (API d'affichage)
+# Les services mongodb et redis reprennent le fichier de base de l'étudiant (sans mot de passe,
+# ports liés à 127.0.0.1) ; on y ajoute PostgreSQL et le reste du TP.
+name: queenbee
 
 services:
   mongodb:
@@ -8,6 +13,11 @@ services:
       - "127.0.0.1:27017:27017"
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   redis:
     image: redis:7-alpine
@@ -17,7 +27,118 @@ services:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli --user default ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres:
+    # Image avec PostGIS. Sur Mac Apple Silicon : POSTGRES_IMAGE=postgres:16 (PostGIS est alors ignoré).
+    image: ${POSTGRES_IMAGE:-postgis/postgis:16-3.4}
+    container_name: queenbee-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: queenbee
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d queenbee"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  generator:
+    build: ./scripts
+    environment:
+      DATA_DIR: /data
+      REFERENCE_FILE: /reference/reference.json
+      SEED: ${SEED:-42}
+      N_HIVES: ${N_HIVES:-400}
+      DAYS: ${DAYS:-3}
+      END_DATE: ${END_DATE:-2026-12-16}
+      DEFECT_RATE: ${DEFECT_RATE:-0.003}
+    volumes:
+      - ./data:/data
+      - ./reference:/reference:ro
+    restart: "no"
+
+  loader:
+    build: ./api/loader
+    depends_on:
+      generator:
+        condition: service_completed_successfully
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      MONGO_HOST: mongodb
+      MONGO_DB: queenbee
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_LOADER_USER: loader
+      REDIS_LOADER_PASSWORD: ${REDIS_LOADER_PASSWORD}
+      REDIS_TESTER_USER: tester
+      REDIS_TESTER_PASSWORD: ${REDIS_TESTER_PASSWORD}
+      REDIS_API_USER: api
+      REDIS_API_PASSWORD: ${REDIS_API_PASSWORD}
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: queenbee
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_RO_USER: queenbee_ro
+      POSTGRES_RO_PASSWORD: ${POSTGRES_RO_PASSWORD}
+      DATA_DIR: /data
+      REFERENCE_FILE: /reference/reference.json
+      AUTO_LOAD: ${AUTO_LOAD:-true}
+      ONLINE_CHECKS: ${ONLINE_CHECKS:-auto}
+    volumes:
+      - ./data:/data
+      - ./reference:/reference:ro
+    ports:
+      - "8002:8000"
+    healthcheck:
+      # /ready répond 200 seulement quand le chargement est terminé
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/ready', timeout=3).status == 200 else 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  tester:
+    build: ./api
+    depends_on:
+      loader:
+        condition: service_healthy
+    environment:
+      MONGO_HOST: mongodb
+      MONGO_DB: queenbee
+      REDIS_HOST: redis
+      REDIS_TESTER_USER: tester
+      REDIS_TESTER_PASSWORD: ${REDIS_TESTER_PASSWORD}
+      REDIS_API_USER: api
+      REDIS_API_PASSWORD: ${REDIS_API_PASSWORD}
+      DEMO_LOGIN_USER: ${DEMO_LOGIN_USER:?Set a demo login in .env}
+      DEMO_LOGIN_PASSWORD: ${DEMO_LOGIN_PASSWORD:?Set a demo password in .env}
+      IP_HASH_SECRET: ${IP_HASH_SECRET:?Set an IP hash secret in .env}
+      REJECTION_LOG: /data/rejets/mongodb_rejets.jsonl
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: queenbee
+      POSTGRES_RO_USER: queenbee_ro
+      POSTGRES_RO_PASSWORD: ${POSTGRES_RO_PASSWORD}
+    volumes:
+      - ./data:/data
+    ports:
+      - "8001:8001"
 
 volumes:
   mongo_data:
   redis_data:
+  pg_data:

@@ -46,10 +46,12 @@ Les observations importées sont embarquées dans un tableau d'objets, avec des 
 
 ```javascript
 {
-  _id: ObjectId("..."),
+  _id: "b7f4e97f-9f4d-4480-98a8-19b4fc572961",
+  client_id: "b7f4e97f-9f4d-4480-98a8-19b4fc572961",
   ruche_id: "RU-0142",
   date: ISODate("2026-12-16T09:00:00Z"),
   etat: "bon",
+  version: 1,
   observations: [
     { type: "couvain", etat: "compact" },
     { type: "varroa", niveau: 2, photos: ["varroa_0142.jpg"] },
@@ -57,19 +59,25 @@ Les observations importées sont embarquées dans un tableau d'objets, avec des 
       type: "note",
       texte: "Activite normale de la colonie. Presence de frelons a surveiller."
     }
-  ]
+  ],
+  trace: {
+    auteur: "API",
+    cree_le: ISODate("2026-12-16T09:02:00Z"),
+    modifie_le: ISODate("2026-12-16T09:02:00Z"),
+    origine: "api"
+  }
 }
 ```
 
-L'import attribue un `_id` MongoDB au document ; `ruche_id` reste le code chaîne fourni par le JSON. Les dates ISO du fichier source sont converties en dates BSON lors de l'import.
+Les inspections importées utilisent déjà un `_id` UUID chaîne, `version` et `trace`. `POST /inspections` utilise l'UUID client comme `_id` et comme `client_id` ; les dates ISO sont converties en dates BSON.
 
 ### Choix et règles
 
 - **Imbrication :** les observations et les références de photos appartiennent à l'inspection et sont généralement lues avec elle.
 - **Référence :** `ruche_id` relie l'inspection à la ruche sans recopier l'ensemble du document `hives`.
-- **Identifiant client :** l'ajout d'un `client_id` UUID est une proposition pour rendre la synchronisation hors connexion idempotente ; ce champ n'est pas présent dans les inspections importées.
-- **Version et traçabilité :** `version`, l'auteur, les dates de création/modification et l'origine sont aussi des extensions à implémenter ; ne pas les présenter comme des champs déjà constatés.
-- **Conflits :** le groupe doit documenter sa règle de résolution : dernière écriture gagnante, fusion des observations ou arbitrage manuel.
+- **Identifiant client :** `client_id` est un UUID idempotent sur les nouvelles inspections API ; les imports historiques n'en ont pas nécessairement.
+- **Version et traçabilité :** `version` et `trace` sont validés au niveau MongoDB. Les modifications incrémentent atomiquement la version et actualisent `trace.modifie_le`.
+- **Conflits :** la première mise à jour avec la version attendue gagne ; une version obsolète reçoit 409 et doit être relue/soumise à nouveau. Aucun écrasement silencieux ni fusion automatique.
 
 ## 4. Collection `measures`
 
@@ -123,6 +131,7 @@ db.measures.createIndex({ ruche_id: 1, date: -1 });
 
 // Pagination stable des inspections par date
 db.inspections.createIndex({ date: -1, _id: -1 });
+db.inspections.createIndex({ ruche_id: 1, date: -1, _id: -1 });
 
 // Recherche géospatiale des ruches
 db.hives.createIndex({ position: "2dsphere" });
@@ -130,16 +139,16 @@ db.hives.createIndex({ position: "2dsphere" });
 // Recherche textuelle dans les notes d'observation
 db.inspections.createIndex({ "observations.texte": "text" });
 
-// Idempotence : ignorer les documents existants sans client_id
+// Idempotence des nouveaux documents, sans bloquer les imports historiques
 db.inspections.createIndex(
   { client_id: 1 },
   { unique: true, partialFilterExpression: { client_id: { $type: "string" } } }
 );
 ```
 
-**Test sur copie temporaire :** un index unique simple sur `client_id` échoue avec `E11000`, car les 5 inspections importées n'ont pas ce champ. L'index unique partiel ci-dessus est accepté ; un premier upsert insère un document, le rejeu de la même clé n'en ajoute pas et un insert direct supplémentaire avec cette clé est rejeté (`E11000`). C'est un test du mécanisme MongoDB proposé, pas de la synchronisation applicative, qui n'est pas implémentée. Si l'identifiant n'est unique qu'au sein d'un utilisateur ou d'une ruche, utiliser un index composé partiel adapté.
+L'API crée un index unique partiel sur `client_id` : les documents historiques sans ce champ restent acceptés. L'upsert emploie `$setOnInsert` ; le rejeu identique renvoie l'inspection existante, tandis qu'un contenu divergent portant la même clé renvoie 409. L'index de pagination `(ruche_id, date, _id)` est également installé par le chargeur.
 
-L'index de pagination `{ date: -1, _id: -1 }` a aussi été testé sur une copie temporaire ; les résultats sont consignés dans `rapport_index.md`. Le jeu de 5 inspections est trop petit pour conclure à un gain de performance représentatif.
+L'index de pagination `{ date: -1, _id: -1 }` est installé par le chargeur pour les vues générales ; l'index composé `{ ruche_id: 1, date: -1, _id: -1 }` sert aux pages par ruche. Le script `scripts/measure_indexes.js` réalise les mesures sur une collection temporaire et supprime cette copie à la fin.
 
 ## 6. Comparaison avec le modèle relationnel
 

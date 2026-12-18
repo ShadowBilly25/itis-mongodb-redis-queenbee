@@ -1,0 +1,19 @@
+services:
+  redis:
+    # Redis est accessible uniquement depuis le réseau Docker. Les secrets viennent du .env ignoré par Git.
+    ports: !reset []
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a Redis password in .env}
+      REDIS_LOADER_PASSWORD: ${REDIS_LOADER_PASSWORD:?Set a loader password in .env}
+      REDIS_TESTER_PASSWORD: ${REDIS_TESTER_PASSWORD:?Set a tester password in .env}
+      REDIS_API_PASSWORD: ${REDIS_API_PASSWORD:?Set an API password in .env}
+    command:
+      - sh
+      - -c
+      - |
+        umask 077
+        printf 'user default on >%s -@all +ping\n' "$$REDIS_PASSWORD" > /tmp/queenbee-users.acl
+        printf 'user loader on >%s ~* &* -@all +ping +scan +del +set +hset +rpush +zadd +sadd +expire +acl|setuser +info +dbsize +type +ttl +client|setname +client|setinfo\n' "$$REDIS_LOADER_PASSWORD" >> /tmp/queenbee-users.acl
+        printf 'user tester on >%s ~* &* -@all +@read +@pubsub +ping +info +dbsize +scan +type +ttl +pttl +client|setname +client|setinfo\n' "$$REDIS_TESTER_PASSWORD" >> /tmp/queenbee-users.acl
+        printf 'user api on >%s ~synthese:* ~generation:* ~session:* ~echecs:* ~debit:* ~verrou:* ~alertes:* &alertes:* -@all +ping +get +set +del +ttl +pttl +info +dbsize +scan +type +hget +hset +hgetall +zrevrange +zcard +lrange +publish +eval +zremrangebyscore +zrange +zadd +expire +incr +client|setname +client|setinfo\n' "$$REDIS_API_PASSWORD" >> /tmp/queenbee-users.acl
+        exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD" --aclfile /tmp/queenbee-users.acl

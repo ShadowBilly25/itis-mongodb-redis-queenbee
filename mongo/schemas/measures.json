@@ -1,0 +1,21 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": ["ruche_id", "date", "temperature", "humidite", "poids_kg"],
+    "properties": {
+      "ruche_id": {"bsonType": "string", "minLength": 1},
+      "date": {"bsonType": "date"},
+      "temperature": {"bsonType": ["double", "int", "long", "decimal"]},
+      "humidite": {
+        "bsonType": ["double", "int", "long", "decimal"],
+        "minimum": 0,
+        "maximum": 100
+      },
+      "poids_kg": {
+        "bsonType": ["double", "int", "long", "decimal"],
+        "minimum": 0,
+        "exclusiveMinimum": true
+      }
+    }
+  }
+}

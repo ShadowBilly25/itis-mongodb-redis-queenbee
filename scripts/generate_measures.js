@@ -1,34 +1,32 @@
-// 400 ruches x 96 mesures/jour x 3 jours = 115 200 mesures
-const NB_RUCHES = 400, JOURS = 3, PAR_JOUR = 96;
+// Générateur alternatif MongoDB : 400 × 96 × 3 mesures = 115 200 documents.
+// Usage : docker exec -i queenbee-mongodb mongosh queenbee --quiet < scripts/generate_measures.js
 
-// Générateur pseudo-aléatoire à graine fixe : mêmes données à chaque run
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
+const nbRuches = 400;
+const mesuresParJour = 96;
+const nbJours = 3;
+const fin = new Date("2026-12-16T23:45:00Z");
 
-const pas = 15 * 60 * 1000; // 15 min = 96 mesures/jour
-const debut = new Date("2026-12-14T00:00:00Z");
-
-let lot = [], total = 0;
-for (let r = 1; r <= NB_RUCHES; r++) {
-  const ruche_id = "RU-" + String(r).padStart(4, "0");
-  let poids = 25 + rand() * 20;
-  for (let i = 0; i < JOURS * PAR_JOUR; i++) {
-    poids += (rand() - 0.5) * 0.05;
-    lot.push({
-      ruche_id,
-      date: new Date(debut.getTime() + i * pas),
-      temperature: +(34 + (rand() - 0.5) * 2).toFixed(1),
-      humidite: +(55 + (rand() - 0.5) * 20).toFixed(1),
-      poids_kg: +poids.toFixed(2)
-    });
-    if (lot.length === 5000) {
-      db.measures.insertMany(lot);
-      total += lot.length; lot = [];
+const batch = [];
+for (let ruche = 1; ruche <= nbRuches; ruche++) {
+  const rucheId = `RU-${String(ruche).padStart(4, "0")}`;
+  for (let jour = 0; jour < nbJours; jour++) {
+    for (let mesure = 0; mesure < mesuresParJour; mesure++) {
+      const date = new Date(fin);
+      date.setUTCDate(date.getUTCDate() - (nbJours - 1 - jour));
+      date.setUTCHours(0, 0, 0, 0);
+      date.setUTCMinutes(mesure * 15);
+      batch.push({
+        ruche_id: rucheId,
+        date,
+        temperature: 31 + ((ruche + mesure + jour) % 7) * 0.1,
+        humidite: 50 + ((ruche * 3 + mesure) % 20),
+        poids_kg: 28 + ((ruche + jour) % 12) * 0.1
+      });
     }
   }
 }
-if (lot.length) { db.measures.insertMany(lot); total += lot.length; }
-print("Mesures insérées : " + total);
+
+db.measures.deleteMany({});
+const inserted = db.measures.insertMany(batch, {ordered: false});
+printjson({inserted: inserted.insertedIds ? Object.keys(inserted.insertedIds).length : 0,
+           count: db.measures.countDocuments({})});

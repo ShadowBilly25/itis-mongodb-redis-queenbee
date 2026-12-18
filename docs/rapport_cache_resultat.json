@@ -1,0 +1,23 @@
+{
+  "site": "Dakar-01",
+  "requests_identiques": 100,
+  "duree_secondes": 63.81,
+  "cache_responses": {
+    "SUCCES": 99,
+    "ECHEC": 1
+  },
+  "redis_info_stats_avant": {
+    "keyspace_hits": 306,
+    "keyspace_misses": 7
+  },
+  "redis_info_stats_apres": {
+    "keyspace_hits": 614,
+    "keyspace_misses": 11
+  },
+  "hits_delta": 308,
+  "misses_delta": 4,
+  "taux_hits_global_info": 0.9872,
+  "requetes_mongo_cache_avant": 2,
+  "requetes_mongo_cache_apres": 4,
+  "requetes_mongo_cache_delta": 2
+}

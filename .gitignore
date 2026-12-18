@@ -1,0 +1,7 @@
+.env
+docker-compose.override.local.yml
+data/*
+!data/.gitkeep
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -28,7 +28,7 @@
 
 | Champ | Type BSON attendu | Description | Exemple indicatif | Sensibilité |
 |---|---|---|---|---|
-| `_id` | ObjectId | Identifiant du document | `ObjectId("...")` | Interne |
+| `_id` | String UUID | Identifiant stable de l'inspection (copié depuis `client_id` pour les créations via l'API) | `"b7f..."` | Interne |
 | `ruche_id` | String | Code de la ruche inspectée | `"RU-0142"` | Interne |
 | `date` | Date BSON après import | Date/heure de l'inspection (chaîne ISO dans le JSON source) | `ISODate("2026-12-16T09:00:00Z")` | Interne |
 | `etat` | String | État constaté lors de l'inspection | `"bon"` | Interne |
@@ -37,14 +37,14 @@
 | `observations[].niveau` | Number, sur l'entrée `varroa` | Niveau de varroa | `2` | Interne |
 | `observations[].photos` | Array de String, sur l'entrée `varroa` | Noms des fichiers photo, stockés hors base | `["varroa_0142.jpg"]` | **Sensible** |
 | `observations[].texte` | String, sur l'entrée `note` | Note textuelle ; chemin indexé `observations.texte` | `"Activite normale de la colonie. Presence de frelons a surveiller."` | Interne |
-| `client_id` | String UUID — si implémenté | Identifiant généré côté client pour l'idempotence hors connexion | `"uuid"` | Interne |
-| `version` | Number — si implémenté | Version utilisée pour détecter les conflits | `1` | Interne |
-| `auteur_saisie` | Identifiant — si implémenté | Auteur de la saisie | `"user-id"` | **Personnel** |
-| `cree_le` | Date — si implémenté | Date de création du document | `ISODate("...")` | Interne |
-| `modifie_le` | Date — si implémenté | Date de dernière modification | `ISODate("...")` | Interne |
-| `origine` | String — si implémenté | Origine de la saisie (mobile, API, etc.) | `"application_mobile"` | Interne |
+| `client_id` | String UUID, optionnel sur les imports historiques | Identifiant client d'idempotence ; un rejeu identique ne crée pas de doublon | `"b7f..."` | Interne |
+| `version` | Int32 | Version de contrôle optimiste ; incrémentée par modification | `1` | Interne |
+| `trace.auteur` | String | Auteur technique ou identifiant de l'auteur | `"API"` | Personnel si nominatif |
+| `trace.cree_le` | Date BSON | Date de création conservée à la modification | `ISODate("...")` | Interne |
+| `trace.modifie_le` | Date BSON | Date de dernière modification | `ISODate("...")` | Interne |
+| `trace.origine` | String | Origine de saisie (application, import, API) | `"api"` | Interne |
 
-Les champs `client_id`, `version`, `auteur_saisie`, `cree_le`, `modifie_le` et `origine` sont des extensions proposées pour les exigences d'idempotence et de traçabilité du jour 2 ; ils ne sont pas présents dans les inspections actuellement importées.
+Les imports ont déjà `version` et `trace` ; les écritures API ajoutent `client_id`. Les imports historiques peuvent ne pas avoir `client_id`.
 
 ## 4. Collection `measures`
 
@@ -61,32 +61,31 @@ Les champs `client_id`, `version`, `auteur_saisie`, `cree_le`, `modifie_le` et `
 
 | Clé / motif | Type Redis | Contenu / rôle | TTL attendu | Sensibilité |
 |---|---|---|---|---|
-| `synthese:<site>` | String (JSON ou valeur sérialisée) — à confirmer | Cache du rapport/tableau de bord par site | À définir et mesurer | Interne |
-| `session:<jti>` | String, Hash ou autre — à confirmer | Session liée à un identifiant de jeton unique (`jti`) ; révocation possible | Au plus tard à l'expiration du jeton | **Sensible** |
-| `echecs:<login>` | String compteur | Nombre d'échecs d'authentification par login | Avec expiration | **Personnel** si le login identifie une personne |
-| `echecs:ip:<adresse>` | String compteur | Nombre d'échecs par adresse IP | Avec expiration | **Sensible / personnelle** |
-| `debit:<ip>` | String compteur ou structure — à confirmer | Compteur de limitation de débit par IP | Fenêtre de limitation | **Sensible / personnelle** |
-| `alerte:<site>` ou canal `alertes:<site>` | Pub/Sub (canal, non clé persistante) | Diffusion d'une alerte critique aux abonnés du site | Pas de TTL de clé Pub/Sub | Interne ; contenu à minimiser |
-| `<clé de verrou de cache>` | String avec valeur propriétaire | Empêche plusieurs recalculs simultanés du même cache | Courte durée, à définir | Interne |
+| `synthese:<site>` | String JSON | Synthèse cache-aside calculée depuis MongoDB ; le modèle de données initial n'est pas chargé | TTL aléatoire 300–420 s, invalide à l'enregistrement d'une inspection | Interne |
+| `session:<jti>` | Hash | Session par UUID unique ; révocation par suppression | TTL limité à la durée de session (60–86 400 s) | Sensible |
+| `echecs:<empreinte-login>` | String compteur | Compteur de la démo d'authentification ; blocage à 5. Les données générées contiennent aussi des compteurs d'exemple par code utilisateur | 900 s (INCR et EXPIRE atomiques via Lua) | Sensible, sans login en clair dans les clés runtime |
+| `debit:<empreinte-ip>` | Zset | Horodatages des appels dans la fenêtre glissante ; les données générées ont des clés d'exemple par minute | 65 s runtime ; seuil de 60 appels/60 s | Sensible, IP non conservée en clair |
+| `alertes:<site>` | Canal Pub/Sub | Publication d'une alerte critique après création d'inspection ; le jeu initial comprend aussi une liste récente `alertes:<site>:recentes` | Canal éphémère ; liste initiale TTL 7 jours | Interne ; contenu minimisé |
+| `verrou:synthese:<site>` | String UUID propriétaire | Verrou NX/EX pour limiter les recalculs simultanés ; libération Lua conditionnelle au propriétaire | 10 s | Interne |
 
 ## 6. Règles de qualité et de traçabilité
 
 | Donnée / règle | Contrôle attendu | Preuve à fournir |
 |---|---|---|
-| Mesures | Champs obligatoires et types BSON conformes | Validation JSON Schema |
+| Mesures | Champs obligatoires, types BSON, humidité 0–100 et poids positif | Validateur `collMod`, action `error` |
 | `temperature` | Valeur dans une plage plausible définie par le groupe | Test d'un document invalide |
 | `humidite` | Valeur comprise entre 0 et 100 | Test d'un document invalide |
 | `poids_kg` | Valeur strictement positive | Test d'un document invalide |
-| Inspection hors connexion | UUID client et écriture idempotente (`$setOnInsert`) | Rejeu de la même saisie sans doublon |
-| Conflit de synchronisation | Version et règle de résolution explicite | Scénario de deux saisies concurrentes |
+| Inspection hors connexion | UUID client et écriture idempotente (`$setOnInsert`) | `POST /inspections` rejoué sans doublon |
+| Conflit de synchronisation | Contrôle atomique `expected_version` ; première écriture gagne, l'autre reçoit 409 | Deux modifications concurrentes |
 | Rejet de document | Rejet contrôlé et journalisé | Exemple de document refusé et trace |
 | Audit | Auteur, dates de création/modification, origine | Exemple de document tracé |
 
 ### Contrôles effectués sur les données présentes
 
-Relevé en lecture seule du 16/12/2026 : les 400 ruches, 5 inspections et 115 200 mesures passent les contrôles de structure et de types exécutés ; aucune référence à une ruche absente ni aucune paire mesure (`ruche_id`, `date`) dupliquée n'a été trouvée. Pour les mesures, l'humidité est comprise entre 45 et 65 et le poids entre 24,85 et 45,18 kg ; aucune règle de plage de température n'étant définie par le groupe, seule la plage observée (33 à 35) est rapportée.
+Les volumes bruts de chaque génération sont consignés dans `data/mongodb/_manifest.json`. Pour les paramètres par défaut, le jeu validé conserve 400 × 96 × 3 = 115 200 mesures : les anomalies sont ajoutées comme enregistrements distincts puis rejetées, sans retirer les mesures de base. Les décomptes des autres collections dépendent des défauts injectés et figurent dans le manifeste et le rapport de chargement.
 
-Ces contrôles portent sur les données déjà stockées, pas sur le rejet de nouvelles données invalides : les collections n'ont pas de validateur MongoDB. Les tests de rejet, d'idempotence hors connexion, de conflit et d'audit restent à réaliser après implémentation ; les champs `client_id`, `version` et d'audit ne sont pas présents dans les inspections actuelles.
+Les validateurs MongoDB sont installés par le chargeur sur `measures` et `inspections`. `POST /mongo/validation/demo` provoque un rejet de mesure invalide et journalise l'erreur MongoDB 121. L'API d'inspections applique l'idempotence, le contrôle de version et la pagination par `(date, _id)`.
 
 ## 7. Propriétaires et responsabilités
 
